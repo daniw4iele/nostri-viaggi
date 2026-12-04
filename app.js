@@ -245,20 +245,30 @@ function disegnaElenco() {
   let html = "", annoCorrente = null;
   for (const x of voci) {
     const anno = (x.tipo === "viaggio" ? x.v.dataFine : (x.l.dataFine || x.l.dataInizio) || "").slice(0, 4) || "Senza data";
-    if (anno !== annoCorrente) { html += `<div class="anno">${esc(anno)}</div>`; annoCorrente = anno; }
-    if (x.tipo === "luogo") html += rigaLuogo(x.l, false);
+    if (anno !== annoCorrente) { html += `${annoCorrente ? "</div>" : ""}<div class="anno">${esc(anno)}</div><div class="tl">`; annoCorrente = anno; }
+    if (x.tipo === "luogo") html += voceDiario(x.l);
     else {
       const aperto = filtrando || aperti.has(x.v.id);
-      html += `<div class="voce viaggio" data-viaggio="${x.v.id}">
-          <span class="bandiera">${bandiera(x.v.paeseISO)}</span>
-          <span class="testo"><span class="nome">${esc(x.v.nome)}</span>
-          <span class="data">${esc(testoData(x.v.dataInizio, x.v.dataFine))} · ${x.tappe.length} tapp${x.tappe.length === 1 ? "a" : "e"}</span></span>
-          <button class="apri" data-modifica-viaggio="${x.v.id}" type="button">modifica</button>
+      html += `<div class="it v" data-viaggio="${x.v.id}">
+          <div class="n">${bandiera(x.v.paeseISO)} ${esc(x.v.nome)}</div>
+          <div class="d">${esc(senzaAnno(x.v.dataInizio, x.v.dataFine, anno))} · ${x.tappe.length} tapp${x.tappe.length === 1 ? "a" : "e"} <button class="apri" data-modifica-viaggio="${x.v.id}" type="button">modifica</button></div>
         </div>
         <div class="tappe${aperto ? " aperte" : ""}">${x.tappe.map((l) => rigaLuogo(l, true)).join("")}</div>`;
     }
   }
-  box.innerHTML = html;
+  box.innerHTML = html + (annoCorrente ? "</div>" : "");
+}
+function senzaAnno(a, b, anno) {
+  const t = testoData(a, b);
+  return t.endsWith(" " + anno) && !t.slice(0, -5).includes(anno) ? t.slice(0, -5) : t;
+}
+function voceDiario(l) {
+  const anno = (l.dataFine || l.dataInizio || "").slice(0, 4);
+  const extra = [l.voto ? "★".repeat(l.voto) : "", l.appartenenza && l.appartenenza !== "condiviso" ? APPARTENENZE[l.appartenenza].toLowerCase() : ""].filter(Boolean);
+  return `<div class="it" data-luogo="${l.id}">
+    <div class="n">${bandiera(paeseDi(l))} ${esc(l.nome)}</div>
+    <div class="d">${esc(senzaAnno(l.dataInizio, l.dataFine, anno))}${extra.length ? " · " + esc(extra.join(" · ")) : ""}</div>
+  </div>`;
 }
 function rigaLuogo(l, tappa) {
   const p = paeseDi(l);
@@ -277,6 +287,7 @@ $("#elenco").addEventListener("click", (e) => {
     const id = v.dataset.viaggio;
     aperti.has(id) ? aperti.delete(id) : aperti.add(id);
     v.nextElementSibling.classList.toggle("aperte");
+    v.classList.toggle("aperto");
     return;
   }
   const l = e.target.closest("[data-luogo]");
@@ -454,6 +465,56 @@ $("#criteri").addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------------------
+// Home "Noi": il disegno, i numeri, Accadde oggi, gli ultimi viaggi
+// ---------------------------------------------------------------------------
+function disegnaNoi() {
+  const luoghi = Archivio.luoghi();
+  if (!luoghi.length) {
+    $("#numeri-noi").innerHTML = "";
+    $("#accadde").innerHTML = "";
+    $("#ultimi").innerHTML = `<div class="vuoto">Ancora nessun viaggio qui.<br><button class="bottone" data-vai="dati" type="button">Importa i vostri viaggi</button></div>`;
+    return;
+  }
+  const per = datiPaesi();
+  const anno = String(new Date().getFullYear());
+  const giorni = new Set();
+  for (const r of [...luoghi, ...Archivio.viaggi()]) {
+    if (r.contaNelleStatistiche === false) continue;
+    for (const g of giorniTra(r.dataInizio, r.dataFine)) if (g.startsWith(anno)) giorni.add(g);
+  }
+  $("#numeri-noi").innerHTML = `<div><b>${per.size}</b>Paesi</div><div><b>${giorni.size}</b>giorni nel ${anno}</div><div><b>${luoghi.length}</b>luoghi</div>`;
+
+  // Accadde oggi: stesso giorno e mese, anni passati
+  const oggi = oggiISO(), md = oggi.slice(5);
+  const ricordi = luoghi.filter((l) => l.dataInizio && l.dataInizio.slice(0, 4) < anno && giorniTra(l.dataInizio, l.dataFine).some((g) => g.slice(5) === md))
+    .sort((a, b) => b.dataInizio.localeCompare(a.dataInizio)).slice(0, 2);
+  $("#accadde").innerHTML = ricordi.map((l) => {
+    const n = Number(anno) - Number(l.dataInizio.slice(0, 4));
+    return `<div class="accadde" data-luogo="${l.id}">Accadde oggi · ${n === 1 ? "un anno fa" : n + " anni fa"} eravate a <b>${esc(l.nome)}</b> ${bandiera(paeseDi(l))}</div>`;
+  }).join("");
+
+  // Ultimi viaggi: viaggi con tappe e soggiorni di più giorni
+  const voci = [
+    ...Archivio.viaggi().map((v) => ({ id: v.id, tipo: "viaggio", nome: v.nome, iso: v.paeseISO, a: v.dataInizio, b: v.dataFine })),
+    ...luoghi.filter((l) => !l.viaggioID && l.categoria !== "casa" && l.dataInizio && l.dataFine && l.dataFine > l.dataInizio)
+      .map((l) => ({ id: l.id, tipo: "luogo", nome: l.nome, iso: paeseDi(l), a: l.dataInizio, b: l.dataFine })),
+  ].sort((x, y) => y.a.localeCompare(x.a)).slice(0, 5);
+  const mesi = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+  $("#ultimi").innerHTML = voci.map((x) => {
+    const g = giorniTra(x.a, x.b).length;
+    return `<div class="riga-noi" data-${x.tipo === "viaggio" ? "apri-viaggio" : "luogo"}="${x.id}">
+      <span>${bandiera(x.iso)} ${esc(x.nome)}</span><span class="dx">${g} giorn${g === 1 ? "o" : "i"} · ${mesi[Number(x.a.slice(5, 7)) - 1]} ${x.a.slice(0, 4)}</span></div>`;
+  }).join("");
+}
+$("#vista-noi").addEventListener("click", (e) => {
+  const v = e.target.closest("[data-apri-viaggio]");
+  if (v) { aperti.add(v.dataset.apriViaggio); mostra("viaggi"); return; }
+  const l = e.target.closest("[data-luogo]");
+  if (l) apriSchedaLuogo(l.dataset.luogo);
+});
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-vai]"); if (b) mostra(b.dataset.vai); });
+
+// ---------------------------------------------------------------------------
 // Schede (luogo e viaggio)
 // ---------------------------------------------------------------------------
 let bozza = null, bozzaTipo = null, bozzaNuova = false;
@@ -605,16 +666,19 @@ $("#riproduci").addEventListener("click", () => splash(true));
 // ---------------------------------------------------------------------------
 // Navigazione
 // ---------------------------------------------------------------------------
-let vistaAttiva = "mappa";
+let vistaAttiva = "noi";
 function mostra(nome) {
   vistaAttiva = nome;
+  document.body.classList.toggle("in-noi", nome === "noi");
+  const scheda = nome === "dati" ? "noi" : nome;
   $$(".vista").forEach((v) => v.classList.toggle("attiva", v.id === "vista-" + nome));
-  $$("#schede button").forEach((b) => b.classList.toggle("attiva", b.dataset.vista === nome));
+  $$("#schede button").forEach((b) => b.classList.toggle("attiva", b.dataset.vista === scheda));
   if (nome === "mappa") { preparaMappa(); setTimeout(() => { mappa.invalidateSize(); disegnaMappa(); }, 0); }
   aggiornaViste();
 }
 $("#schede").addEventListener("click", (e) => { const b = e.target.closest("[data-vista]"); if (b) mostra(b.dataset.vista); });
 function aggiornaViste() {
+  if (vistaAttiva === "noi") disegnaNoi();
   if (vistaAttiva === "viaggi") disegnaElenco();
   if (vistaAttiva === "mappa") disegnaMappa();
   if (vistaAttiva === "mondo") disegnaMondo();
@@ -646,7 +710,8 @@ function splash(forzaLunga = false) {
   const fine = () => {
     if (finito) return; finito = true;
     p.style.transition = "none"; p.style.strokeDashoffset = 0;
-    const a = svg.getBoundingClientRect(), b = $("#logo").getBoundingClientRect();
+    const hero = $("#hero"), a = svg.getBoundingClientRect();
+    const b = (vistaAttiva === "noi" && hero.getBoundingClientRect().height ? hero : $("#logo")).getBoundingClientRect();
     const k = b.height / a.height;
     svg.style.transition = "transform .6s cubic-bezier(.4,0,.2,1), opacity .2s ease .5s";
     svg.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${k})`;
@@ -668,11 +733,12 @@ function splash(forzaLunga = false) {
 (async function avvio() {
   applicaPalette();
   creaDisegno($("#logo")).setAttribute("stroke-width", "44");
+  creaDisegno($("#hero")).setAttribute("stroke-width", "6");
   Archivio.carica();
   splash();
   try { await Mondo.carica(); } catch (e) { console.warn("mondo.json non caricato", e); }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   disegnaFiltri();
-  mostra(Archivio.luoghi().length ? "mappa" : "dati");
+  mostra("noi");
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
