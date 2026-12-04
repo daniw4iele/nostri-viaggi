@@ -1,0 +1,165 @@
+/* I nostri viaggi: solo tema chiaro, tratto nero sottile su bianco.
+   I colori sono provvisori: si cambiano qui, in un punto solo. */
+:root {
+  color-scheme: light only;
+  --inchiostro: #111;
+  --carta: #fff;
+  --grigio: #8a8a86;
+  --linea: #e6e6e2;
+  --terra: #efefeb;
+  --accento: #2f6f6a;        /* provvisorio: da scegliere insieme */
+  --pericolo: #a33;
+  --alto: env(safe-area-inset-top, 0px);
+  --basso: env(safe-area-inset-bottom, 0px);
+  font-family: -apple-system, system-ui, "Helvetica Neue", sans-serif;
+  color: var(--inchiostro);
+  background: var(--carta);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--carta); }
+body { display: flex; flex-direction: column; overflow: hidden; }
+a { color: inherit; }
+
+/* Splash */
+#splash {
+  position: fixed; inset: 0; z-index: 1000; background: var(--carta);
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color .5s ease;
+}
+#splash svg { height: 70vh; max-width: 90vw; transform-origin: 0 0; }
+#splash.via { background-color: rgba(255,255,255,0); pointer-events: none; }
+#splash svg path, #logo path { stroke: var(--inchiostro); stroke-linecap: round; stroke-linejoin: round; }
+
+/* Testata */
+#testata {
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(var(--alto) + 8px) 16px 8px;
+  border-bottom: 1px solid var(--linea);
+}
+#logo { height: 40px; width: 27px; }
+#testata h1 { font-size: 19px; font-weight: 500; letter-spacing: .2px; margin: 0; }
+
+main { flex: 1; position: relative; overflow: hidden; }
+.vista { position: absolute; inset: 0; display: none; flex-direction: column; overflow: auto; }
+.vista.attiva { display: flex; }
+
+/* Barra schede */
+#schede {
+  display: flex; border-top: 1px solid var(--linea);
+  padding-bottom: var(--basso); background: var(--carta);
+}
+#schede button {
+  flex: 1; border: 0; background: none; font: inherit; font-size: 14px;
+  padding: 12px 0 10px; color: var(--grigio);
+}
+#schede button.attiva { color: var(--inchiostro); font-weight: 600; }
+
+/* Filtri */
+.filtri { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-bottom: 1px solid var(--linea); flex-shrink: 0; }
+.filtri input, .filtri select {
+  font: inherit; font-size: 14px; border: 1px solid var(--linea); border-radius: 16px;
+  padding: 6px 10px; background: var(--carta); color: var(--inchiostro); flex-shrink: 0;
+}
+.filtri input { min-width: 130px; }
+.filtri select.acceso { border-color: var(--inchiostro); }
+
+/* Mappa */
+#vista-mappa { overflow: hidden; }
+#mappa { flex: 1; background: var(--terra); }
+.leaflet-container { font: inherit; }
+.leaflet-tile-pane { filter: grayscale(1) contrast(.95); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { box-shadow: none; border: 1px solid var(--inchiostro); border-radius: 10px; }
+.leaflet-popup-content { margin: 10px 12px; }
+.pop-nome { font-weight: 600; }
+.pop-data { color: var(--grigio); font-size: 13px; }
+.pop-apri { margin-top: 6px; border: 1px solid var(--inchiostro); background: none; border-radius: 12px; padding: 3px 10px; font: inherit; font-size: 13px; }
+.tondo {
+  position: absolute; right: 14px; bottom: 34px; z-index: 500;
+  border: 1px solid var(--inchiostro); background: var(--carta); border-radius: 22px;
+  padding: 10px 16px; font: inherit; font-size: 15px;
+}
+.nota-mappa { position: absolute; left: 12px; bottom: 30px; margin: 0; z-index: 500; font-size: 12px; color: var(--grigio); background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 6px; }
+
+/* Elenco */
+#elenco { padding: 0 0 24px; }
+.anno { font-size: 13px; letter-spacing: 1.5px; color: var(--grigio); padding: 18px 16px 6px; position: sticky; top: 0; background: var(--carta); }
+.voce { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--linea); }
+.voce .bandiera { width: 22px; flex-shrink: 0; }
+.voce .testo { flex: 1; min-width: 0; }
+.voce .nome { display: block; }
+.voce .data { display: block; font-size: 13px; color: var(--grigio); }
+.voce .apri { border: 0; background: none; font: inherit; font-size: 13px; color: var(--grigio); padding: 0 0 0 8px; }
+.voce.viaggio .nome { font-weight: 600; }
+.tappe { display: none; }
+.tappe.aperte { display: block; }
+.tappe .voce { padding-left: 48px; }
+.voce .icona { font-size: 12px; color: var(--grigio); }
+.vuoto { padding: 40px 24px; text-align: center; color: var(--grigio); line-height: 1.5; }
+
+/* Mondo */
+.criteri { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; flex-shrink: 0; }
+.criteri button, .segmenti button {
+  border: 1px solid var(--linea); background: var(--carta); border-radius: 16px; padding: 6px 12px;
+  font: inherit; font-size: 14px; white-space: nowrap; color: var(--inchiostro);
+}
+.criteri button.attivo, .segmenti button.attivo { border-color: var(--inchiostro); font-weight: 600; }
+#mondo-box { padding: 4px 8px; }
+#mondo { width: 100%; height: auto; display: block; }
+#mondo .terra { fill: var(--terra); stroke: none; }
+#mondo .visto { stroke: var(--inchiostro); stroke-width: .6; vector-effect: non-scaling-stroke; }
+#mondo .casa { fill: var(--carta); stroke: var(--inchiostro); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+#mondo .micro { stroke: var(--inchiostro); stroke-width: .8; vector-effect: non-scaling-stroke; }
+#legenda { display: flex; align-items: center; gap: 8px; padding: 4px 16px; font-size: 12px; color: var(--grigio); flex-wrap: wrap; }
+#legenda .scala { display: flex; }
+#legenda .scala span { width: 22px; height: 10px; border: 1px solid var(--inchiostro); margin-left: -1px; }
+#statistiche { padding: 8px 16px 32px; }
+.numeri { display: flex; gap: 22px; margin: 8px 0 18px; }
+.numeri div { font-size: 12px; color: var(--grigio); }
+.numeri b { display: block; font-size: 28px; font-weight: 300; color: var(--inchiostro); }
+.barre { margin: 0 0 18px; }
+.barra { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
+.barra .a { width: 36px; color: var(--grigio); }
+.barra span:last-child { white-space: nowrap; }
+.barra .b { flex-shrink: 0; height: 8px; background: var(--accento); border-radius: 4px; }
+.paesi { columns: 2; column-gap: 16px; font-size: 14px; padding: 0; list-style: none; margin: 0; }
+.paesi li { break-inside: avoid; padding: 3px 0; }
+.paesi small { color: var(--grigio); }
+h3 { font-size: 13px; letter-spacing: 1.5px; color: var(--grigio); font-weight: 500; text-transform: uppercase; margin: 16px 0 6px; }
+
+/* Dati */
+.pannello { padding: 8px 20px 40px; max-width: 560px; }
+.pannello h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--grigio); font-weight: 500; margin: 24px 0 8px; }
+.spiega { font-size: 14px; line-height: 1.45; color: #444; }
+.spiega.piccolo { font-size: 12px; color: var(--grigio); margin-top: 30px; }
+.bottone {
+  display: inline-block; border: 1px solid var(--inchiostro); background: var(--carta); color: var(--inchiostro);
+  border-radius: 20px; padding: 9px 16px; font: inherit; font-size: 15px; margin: 4px 6px 4px 0; cursor: pointer;
+}
+.bottone.pieno { background: var(--inchiostro); color: var(--carta); }
+.bottone.leggero { border-color: var(--linea); }
+.bottone.pericolo { border-color: var(--pericolo); color: var(--pericolo); }
+.esito { font-size: 14px; min-height: 1em; }
+
+/* Foglio (scheda luogo / viaggio) */
+.foglio { position: fixed; inset: 0; z-index: 900; }
+.foglio[hidden] { display: none; }
+.foglio-sfondo { position: absolute; inset: 0; background: rgba(0,0,0,.18); }
+.foglio-corpo {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow: auto;
+  background: var(--carta); border-top: 1px solid var(--inchiostro); border-radius: 16px 16px 0 0;
+  padding: 16px 18px calc(var(--basso) + 18px);
+}
+.foglio-corpo h2 { margin: 0 0 4px; font-size: 20px; font-weight: 500; }
+.foglio-corpo .sotto { color: var(--grigio); font-size: 13px; margin-bottom: 10px; }
+.campo { display: block; margin: 12px 0; font-size: 13px; color: var(--grigio); }
+.campo input, .campo select, .campo textarea {
+  display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; color: var(--inchiostro);
+  border: 1px solid var(--linea); border-radius: 8px; padding: 8px 10px; background: var(--carta);
+}
+.campo textarea { min-height: 80px; resize: vertical; }
+.riga { display: flex; gap: 10px; }
+.riga .campo { flex: 1; }
+.segmenti { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.stelle button { border: 0; background: none; font-size: 24px; padding: 0 2px; color: var(--linea); }
+.stelle button.si { color: var(--inchiostro); }
+.azioni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }

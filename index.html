@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Viaggi">
+<title>I nostri viaggi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone/icona-180.png">
+<link rel="icon" href="icone/icona-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><svg id="splash-svg" fill="none"></svg></div>
+
+<header id="testata">
+  <svg id="logo" fill="none" aria-hidden="true"></svg>
+  <h1>I nostri viaggi</h1>
+</header>
+
+<main>
+  <section id="vista-mappa" class="vista">
+    <div class="filtri" data-filtri></div>
+    <div id="mappa"></div>
+    <button id="salva-qui" class="tondo" title="Salva qui">＋ Salva qui</button>
+    <p id="senza-coord" class="nota-mappa"></p>
+  </section>
+
+  <section id="vista-viaggi" class="vista">
+    <div class="filtri" data-filtri></div>
+    <div id="elenco"></div>
+  </section>
+
+  <section id="vista-mondo" class="vista">
+    <div class="criteri" id="criteri"></div>
+    <div id="mondo-box"><svg id="mondo"></svg></div>
+    <div id="legenda"></div>
+    <div id="statistiche"></div>
+  </section>
+
+  <section id="vista-dati" class="vista">
+    <div class="pannello">
+      <h2>I vostri dati</h2>
+      <p id="riepilogo-dati"></p>
+      <p class="spiega">I dati stanno solo su questo telefono. Il backup è un file JSON: salvatelo nella cartella iCloud condivisa e l'altro telefono lo importa. L'import unisce: se uno stesso luogo è stato cambiato su tutti e due i telefoni, vince la modifica più recente.</p>
+      <label class="bottone">Importa file JSON<input type="file" id="importa" accept=".json,application/json" hidden></label>
+      <button class="bottone" id="esporta">Esporta backup</button>
+      <p id="esito" class="esito"></p>
+      <h2>Animazione</h2>
+      <button class="bottone leggero" id="riproduci">Riproduci l'animazione</button>
+      <h2>Zona pericolosa</h2>
+      <button class="bottone pericolo" id="svuota">Cancella tutti i dati da questo telefono</button>
+      <p class="spiega piccolo">Mappe © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>. Mappamondo: Natural Earth (pubblico dominio).</p>
+    </div>
+  </section>
+</main>
+
+<nav id="schede">
+  <button data-vista="mappa" class="attiva">Mappa</button>
+  <button data-vista="viaggi">Viaggi</button>
+  <button data-vista="mondo">Mondo</button>
+  <button data-vista="dati">Dati</button>
+</nav>
+
+<div id="foglio" class="foglio" hidden>
+  <div class="foglio-sfondo" data-chiudi></div>
+  <form class="foglio-corpo" id="foglio-form" autocomplete="off"></form>
+</div>
+
+<script src="noi.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
