@@ -67,7 +67,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 #vista-mappa { overflow: hidden; }
 #mappa { flex: 1; background: var(--terra); }
 .leaflet-container { font: inherit; }
-.leaflet-tile-pane { filter: grayscale(1) contrast(.95); }
+.leaflet-tile-pane { filter: grayscale(1) contrast(.85) brightness(1.08); opacity: .85; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { box-shadow: none; border: 1px solid var(--inchiostro); border-radius: 10px; }
 .leaflet-popup-content { margin: 10px 12px; }
 .pop-nome { font-weight: 600; }

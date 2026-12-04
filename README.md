@@ -31,6 +31,6 @@ Se cancelli l'app dalla Home, cancelli anche i dati: prima fai un backup.
 - `sw.js`: funzionamento offline (l'app e le zone di mappa già viste).
 - `dati/mondo.json`: confini Natural Earth (pubblico dominio), creato con `strumenti/costruisci_mondo.py`.
 - `vendor/`: Leaflet 1.9.4 (licenza BSD-2).
-- Mappe: OpenStreetMap con lo stile chiaro di CARTO (gratuito per uso personale, con attribuzione).
+- Mappe: tessere standard di OpenStreetMap (gratuite, senza chiave, con attribuzione), rese in grigio dal CSS.
 
 Nessun dato dei viaggi è dentro questa cartella.

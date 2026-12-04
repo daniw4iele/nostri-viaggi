@@ -273,16 +273,18 @@ $("#elenco").addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// Vista Mappa (Leaflet + OpenStreetMap/CARTO, attenuata)
+// Vista Mappa (Leaflet + OpenStreetMap, attenuata)
 // ---------------------------------------------------------------------------
 let mappa = null, strato = null, primaVolta = true;
 
 function preparaMappa() {
   if (mappa) return;
   mappa = L.map("mappa", { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([45, 10], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
+  // Tessere OpenStreetMap standard: gratuite, senza chiave, con attribuzione obbligatoria.
+  // Il CSS le rende in scala di grigi chiari per restare sobri.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mappa);
   strato = L.layerGroup().addTo(mappa);
   mappa.on("popupopen", (e) => {

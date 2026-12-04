@@ -1,6 +1,6 @@
 // Service worker: l'app funziona anche senza rete (i dati sono già sul telefono).
 // Le tessere della mappa visitate di recente restano in una piccola cache.
-const VERSIONE = "v1";
+const VERSIONE = "v2";
 const GUSCIO = `guscio-${VERSIONE}`;
 const TESSERE = "tessere";
 const FILE = ["./", "index.html", "style.css", "app.js", "noi.js", "manifest.webmanifest",
@@ -17,7 +17,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  if (url.hostname.endsWith("basemaps.cartocdn.com")) {
+  if (url.hostname === "tile.openstreetmap.org") {
     e.respondWith(caches.open(TESSERE).then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
