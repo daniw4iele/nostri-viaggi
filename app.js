@@ -24,6 +24,17 @@ const NOMI_SPECIALI = { "GB-ENG": "Inghilterra", "GB-SCT": "Scozia", "GB-WLS": "
 const MICRO = { AD: [42.55, 1.58], SM: [43.94, 12.46], VA: [41.90, 12.45], LI: [47.16, 9.55],
   LU: [49.78, 6.10], MC: [43.74, 7.42], MT: [35.9, 14.4], SG: [1.35, 103.8] };
 const CASA = "IT";
+// Tre proposte di colore d'accento (una tinta sola, con sfumature per gli anni). Si sceglie in "Dati".
+const PALETTE = {
+  salvia: { nome: "Salvia", h: 168, s: 26 },
+  notte: { nome: "Blu notte", h: 214, s: 40 },
+  terracotta: { nome: "Terracotta", h: 16, s: 46 },
+};
+let palette = localStorage.getItem("picci.palette") || "salvia";
+function applicaPalette() {
+  const p = PALETTE[palette] || PALETTE.salvia;
+  document.documentElement.style.setProperty("--accento", `hsl(${p.h} ${p.s}% 36%)`);
+}
 
 // ---------------------------------------------------------------------------
 // Utilità
@@ -286,6 +297,7 @@ function preparaMappa() {
     maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(mappa);
+  mappa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   strato = L.layerGroup().addTo(mappa);
   mappa.on("popupopen", (e) => {
     const b = e.popup.getElement().querySelector("[data-apri]");
@@ -301,7 +313,7 @@ function disegnaMappa() {
   const accento = stile.getPropertyValue("--accento").trim(), ink = stile.getPropertyValue("--inchiostro").trim();
   for (const l of conCoord) {
     L.circleMarker([l.latitudine, l.longitudine], {
-      radius: 6, color: ink, weight: 1.2, fillColor: l.appartenenza === "mio" || l.appartenenza === "suo" ? "#fff" : accento, fillOpacity: 1,
+      radius: 5, color: ink, weight: 1, fillColor: l.appartenenza === "mio" || l.appartenenza === "suo" ? "#fff" : accento, fillOpacity: 1,
     }).bindPopup(`<div class="pop-nome">${esc(l.nome)}</div><div class="pop-data">${esc(testoData(l.dataInizio, l.dataFine))}</div><button class="pop-apri" data-apri="${l.id}">Apri</button>`)
       .addTo(strato);
   }
@@ -358,8 +370,9 @@ function datiPaesi() {
 }
 function tinta(t) {
   // t in [0,1]: 0 = chiaro, 1 = saturo. Varia la luminosità, non solo la tonalità.
-  const l = 88 - t * 52, s = 22 + t * 18;
-  return `hsl(176 ${s}% ${l}%)`;
+  const p = PALETTE[palette] || PALETTE.salvia;
+  const l = 90 - t * 52, s = p.s * (0.55 + 0.45 * t);
+  return `hsl(${p.h} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
 }
 async function disegnaMondo() {
   await Mondo.carica();
@@ -370,8 +383,10 @@ async function disegnaMondo() {
   const vs = valori.map(misura), min = Math.min(...vs), max = Math.max(...vs);
   const t = (x) => (criterio === "uno" || max === min) ? 0.55 : (criterio === "primo" ? (misura(x) - min) / (max - min) : Math.log(misura(x) / min) / Math.log(max / min));
 
-  let svg = "";
-  for (const [iso, anelli] of Object.entries(Mondo.paesi)) svg += `<path class="terra" d="${Mondo.percorso(anelli)}"/>`;
+  // Solo i contorni dei continenti: si disegna il tratto di tutti i Paesi e sopra il loro riempimento bianco,
+  // che copre i confini interni e lascia visibile solo la costa. I confini compaiono dove siete stati.
+  const tutti = Object.values(Mondo.paesi).map((a) => Mondo.percorso(a)).join("");
+  let svg = `<path class="costa" d="${tutti}"/><path class="terra" d="${tutti}"/>`;
   for (const x of per.values()) {
     const anelli = Mondo.principali(x.iso);
     if (x.iso === CASA && anelli) { svg += `<path class="casa" d="${Mondo.percorso(anelli)}"><title>${esc(nomePaese(x.iso))}</title></path>`; continue; }
@@ -533,7 +548,16 @@ $("#foglio-form").addEventListener("submit", (e) => {
 // ---------------------------------------------------------------------------
 // Dati: import / export
 // ---------------------------------------------------------------------------
+function disegnaColori() {
+  $("#colori").innerHTML = Object.entries(PALETTE).map(([k, p]) =>
+    `<button type="button" data-palette="${k}" class="${k === palette ? "attivo" : ""}"><span class="campione" style="background:hsl(${p.h} ${p.s}% 36%)"></span>${p.nome}</button>`).join("");
+}
+$("#colori").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-palette]"); if (!b) return;
+  palette = b.dataset.palette; localStorage.setItem("picci.palette", palette); applicaPalette(); disegnaColori();
+});
 function disegnaDati() {
+  disegnaColori();
   const l = Archivio.luoghi().length, v = Archivio.viaggi().length;
   const ultimo = localStorage.getItem(CHIAVE_BACKUP);
   const giorni = ultimo ? Math.floor((Date.now() - new Date(ultimo)) / 864e5) : null;
@@ -642,6 +666,7 @@ function splash(forzaLunga = false) {
 // Avvio
 // ---------------------------------------------------------------------------
 (async function avvio() {
+  applicaPalette();
   creaDisegno($("#logo")).setAttribute("stroke-width", "44");
   Archivio.carica();
   splash();

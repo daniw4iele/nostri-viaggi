@@ -52,6 +52,9 @@
       <label class="bottone">Importa file JSON<input type="file" id="importa" accept=".json,application/json" hidden></label>
       <button class="bottone" id="esporta">Esporta backup</button>
       <p id="esito" class="esito"></p>
+      <h2>Colore</h2>
+      <p class="spiega">Tre proposte, provatele sul telefono: cambia il colore dei pin e dei Paesi visitati.</p>
+      <div class="segmenti" id="colori"></div>
       <h2>Animazione</h2>
       <button class="bottone leggero" id="riproduci">Riproduci l'animazione</button>
       <h2>Zona pericolosa</h2>
@@ -62,10 +65,10 @@
 </main>
 
 <nav id="schede">
-  <button data-vista="mappa" class="attiva">Mappa</button>
-  <button data-vista="viaggi">Viaggi</button>
-  <button data-vista="mondo">Mondo</button>
-  <button data-vista="dati">Dati</button>
+  <button data-vista="mappa" class="attiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Mappa</button>
+  <button data-vista="viaggi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/></svg>Viaggi</button>
+  <button data-vista="mondo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/></svg>Mondo</button>
+  <button data-vista="dati"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2.5-7h11L20 13v5H4z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>Dati</button>
 </nav>
 
 <div id="foglio" class="foglio" hidden>
