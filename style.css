@@ -214,3 +214,15 @@ body.in-noi #testata { display: none; }
 .filtri select.acceso { color: var(--inchiostro); border-bottom-color: var(--inchiostro); }
 #testata { border-bottom: 0; }
 #schede { border-top: 1px solid var(--linea); }
+
+/* ===== Mappa unica a tratto ===== */
+#mappa { background: var(--carta); }
+#mappa .leaflet-tile-pane { opacity: 0; transition: opacity .4s; }
+#mappa.vicino .leaflet-tile-pane { opacity: .32; filter: grayscale(1) contrast(.75) brightness(1.12); }
+.leaflet-container { background: var(--carta); }
+.sopra-mappa { position: absolute; top: 52px; left: 0; right: 0; z-index: 500; pointer-events: none; }
+.sopra-mappa .criteri { pointer-events: auto; padding: 6px 12px; }
+.sopra-mappa .criteri button { background: rgba(251,250,247,.92); font-size: 13px; padding: 5px 11px; }
+#legenda { padding: 0 16px; }
+#vista-noi #statistiche { padding: 14px 28px 0; }
+.filtri { background: var(--carta); position: relative; z-index: 600; }

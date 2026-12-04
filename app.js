@@ -299,24 +299,43 @@ $("#elenco").addEventListener("click", (e) => {
 // ---------------------------------------------------------------------------
 let mappa = null, strato = null, primaVolta = true;
 
+let strati = null, sfondo = null;
+const ZOOM_SFONDO = 7; // da questo zoom compare una base molto tenue per orientarsi in città
+const ll = (anelli) => anelli.map((r) => r.map(([lo, la]) => [la, lo]));
 function preparaMappa() {
   if (mappa) return;
-  mappa = L.map("mappa", { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([45, 10], 4);
-  // Tessere OpenStreetMap standard: gratuite, senza chiave, con attribuzione obbligatoria.
-  // Il CSS le rende in scala di grigi chiari per restare sobri.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
+  mappa = L.map("mappa", { zoomControl: false, worldCopyJump: false, attributionControl: true, minZoom: 2, maxZoom: 18,
+    zoomSnap: 0.5, maxBounds: [[-75, -200], [86, 200]], maxBoundsViscosity: 0.8, preferCanvas: false }).setView([45, 10], 3);
+  mappa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a> · Natural Earth');
+  // Base tenue (OpenStreetMap) solo da vicino
+  sfondo = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, className: "tessere-tenui",
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(mappa);
-  mappa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  strato = L.layerGroup().addTo(mappa);
+  });
+  // Il mondo a tratto: prima il tratto di tutti i Paesi, poi sopra il riempimento color carta
+  // che copre i confini interni: resta solo la costa. I confini compaiono dove siete stati.
+  const tutti = Object.values(Mondo.paesi).flatMap((a) => ll(a));
+  const ink = getComputedStyle(document.documentElement).getPropertyValue("--inchiostro").trim();
+  const carta = getComputedStyle(document.documentElement).getPropertyValue("--carta").trim();
+  L.polygon(tutti, { stroke: true, color: ink, weight: 1.4, fill: false, interactive: false, smoothFactor: 0.5, className: "costa" }).addTo(mappa);
+  L.polygon(tutti, { stroke: false, fillColor: carta, fillOpacity: 1, interactive: false, smoothFactor: 0.5, className: "terra" }).addTo(mappa);
+  strati = { paesi: L.layerGroup().addTo(mappa), pin: L.layerGroup().addTo(mappa) };
+  strato = strati.pin;
+  mappa.on("zoomend", aggiornaSfondo);
   mappa.on("popupopen", (e) => {
     const b = e.popup.getElement().querySelector("[data-apri]");
     if (b) b.onclick = () => { mappa.closePopup(); apriSchedaLuogo(b.dataset.apri); };
   });
 }
+function aggiornaSfondo() {
+  const vicino = mappa.getZoom() >= ZOOM_SFONDO;
+  if (vicino && !mappa.hasLayer(sfondo)) { sfondo.addTo(mappa); sfondo.bringToBack(); }
+  if (!vicino && mappa.hasLayer(sfondo)) mappa.removeLayer(sfondo);
+  document.getElementById("mappa").classList.toggle("vicino", vicino);
+}
 function disegnaMappa() {
   if (!mappa) return;
+  disegnaPaesi();
   strato.clearLayers();
   const visibili = Archivio.luoghi().filter(corrisponde);
   const conCoord = visibili.filter((l) => l.latitudine != null);
@@ -324,7 +343,8 @@ function disegnaMappa() {
   const accento = stile.getPropertyValue("--accento").trim(), ink = stile.getPropertyValue("--inchiostro").trim();
   for (const l of conCoord) {
     L.circleMarker([l.latitudine, l.longitudine], {
-      radius: 5, color: ink, weight: 1, fillColor: l.appartenenza === "mio" || l.appartenenza === "suo" ? "#fff" : accento, fillOpacity: 1,
+      // pin chiari con bordo a tratto: si leggono su ogni tinta; pieni se "mio" o "suo"
+      radius: 4.5, color: ink, weight: 1.2, fillColor: l.appartenenza === "mio" || l.appartenenza === "suo" ? ink : "#fff", fillOpacity: 1,
     }).bindPopup(`<div class="pop-nome">${esc(l.nome)}</div><div class="pop-data">${esc(testoData(l.dataInizio, l.dataFine))}</div><button class="pop-apri" data-apri="${l.id}">Apri</button>`)
       .addTo(strato);
   }
@@ -332,6 +352,7 @@ function disegnaMappa() {
   $("#senza-coord").textContent = mancano ? `${conCoord.length} sulla mappa · ${mancano} senza coordinate` : `${conCoord.length} luoghi`;
   if (conCoord.length && (primaVolta || Object.values(filtro).some(Boolean))) {
     mappa.fitBounds(L.latLngBounds(conCoord.map((l) => [l.latitudine, l.longitudine])).pad(0.15), { maxZoom: 12 });
+    aggiornaSfondo();
     primaVolta = false;
   }
 }
@@ -385,51 +406,33 @@ function tinta(t) {
   const l = 90 - t * 52, s = p.s * (0.55 + 0.45 * t);
   return `hsl(${p.h} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
 }
-async function disegnaMondo() {
-  await Mondo.carica();
+function disegnaPaesi() {
   $("#criteri").innerHTML = Object.entries(CRITERI).map(([k, t]) => `<button data-criterio="${k}" class="${k === criterio ? "attivo" : ""}">${t}</button>`).join("");
   const per = datiPaesi();
   const valori = [...per.values()].filter((x) => x.iso !== CASA);
   const misura = (x) => criterio === "primo" ? x.primo : criterio === "visite" ? x.visite : criterio === "giorni" ? x.giorni.size : 1;
   const vs = valori.map(misura), min = Math.min(...vs), max = Math.max(...vs);
   const t = (x) => (criterio === "uno" || max === min) ? 0.55 : (criterio === "primo" ? (misura(x) - min) / (max - min) : Math.log(misura(x) / min) / Math.log(max / min));
-
-  // Solo i contorni dei continenti: si disegna il tratto di tutti i Paesi e sopra il loro riempimento bianco,
-  // che copre i confini interni e lascia visibile solo la costa. I confini compaiono dove siete stati.
-  const tutti = Object.values(Mondo.paesi).map((a) => Mondo.percorso(a)).join("");
-  let svg = `<path class="costa" d="${tutti}"/><path class="terra" d="${tutti}"/>`;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue("--inchiostro").trim();
+  strati.paesi.clearLayers();
   for (const x of per.values()) {
-    const anelli = Mondo.principali(x.iso);
-    if (x.iso === CASA && anelli) { svg += `<path class="casa" d="${Mondo.percorso(anelli)}"><title>${esc(nomePaese(x.iso))}</title></path>`; continue; }
-    if (anelli.length && !MICRO[x.iso]) svg += `<path class="visto" style="fill:${tinta(t(x))}" d="${Mondo.percorso(anelli)}"><title>${esc(nomePaese(x.iso))}</title></path>`;
+    const info = `<div class="pop-nome">${bandiera(x.iso)} ${esc(nomePaese(x.iso))}</div><div class="pop-data">dal ${x.primo} · ${x.visite} ${x.visite === 1 ? "visita" : "visite"} · ${x.giorni.size} giorni</div>`;
+    if (MICRO[x.iso]) {
+      L.circleMarker(MICRO[x.iso], { radius: 6, color: ink, weight: 0.8, fillColor: tinta(t(x)), fillOpacity: 1 }).bindPopup(info).addTo(strati.paesi);
+      continue;
+    }
+    const anelli = Mondo.paesi[x.iso];
+    if (!anelli) continue;
+    const casa = x.iso === CASA;
+    L.polygon(ll(anelli), { color: ink, weight: casa ? 1.6 : 0.7, fillColor: casa ? "transparent" : tinta(t(x)), fillOpacity: casa ? 0 : 1, smoothFactor: 0.5 })
+      .bindPopup(info).addTo(strati.paesi);
   }
-  for (const x of per.values()) {
-    if (MICRO[x.iso]) { const [la, lo] = MICRO[x.iso]; svg += `<circle class="micro" r="7" cx="${Mondo.x(lo)}" cy="${Mondo.y(la)}" style="fill:${tinta(t(x))}"><title>${esc(nomePaese(x.iso))}</title></circle>`; }
-  }
-  // Inquadratura: dai Paesi visitati, con margine (sempre almeno Europa).
-  const pts = [];
-  for (const x of per.values()) {
-    if (MICRO[x.iso]) pts.push([MICRO[x.iso][1], MICRO[x.iso][0]]);
-    else for (const r of Mondo.principali(x.iso)) for (const p of r) pts.push(p);
-  }
-  let vb = "0 0 3600 1420";
-  if (pts.length) {
-    const xs = pts.map((p) => Mondo.x(p[0])), ys = pts.map((p) => Mondo.y(p[1]));
-    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const mx = (x1 - x0) * 0.08 + 60, my = (y1 - y0) * 0.08 + 60;
-    x0 = Math.max(0, x0 - mx); x1 = Math.min(3600, x1 + mx); y0 = Math.max(0, y0 - my); y1 = Math.min(1420, y1 + my);
-    vb = `${x0.toFixed(0)} ${y0.toFixed(0)} ${(x1 - x0).toFixed(0)} ${(y1 - y0).toFixed(0)}`;
-  }
-  const el = $("#mondo");
-  el.setAttribute("viewBox", vb);
-  el.innerHTML = svg;
-
-  // Legenda
   const passi = [0, .25, .5, .75, 1].map((k) => `<span style="background:${tinta(k)}"></span>`).join("");
-  const testoLeg = { primo: [min, max], visite: [`${min} visit${min === 1 ? "a" : "e"}`, `${max}`], giorni: [`${min} g`, `${max} g`], uno: ["", ""] }[criterio];
-  $("#legenda").innerHTML = criterio === "uno" ? `<span>Paesi visitati</span> · <span>Italia: contorno (casa)</span>`
-    : `<span>${esc(testoLeg[0])}</span><span class="scala">${passi}</span><span>${esc(testoLeg[1])}</span> · <span>Italia: contorno (casa)</span>`;
-
+  const testoLeg = { primo: [min, max], visite: [`${min}`, `${max} visite`], giorni: [`${min} g`, `${max} g`], uno: ["", ""] }[criterio];
+  $("#legenda").innerHTML = criterio === "uno" ? "" : `<span>${esc(testoLeg[0])}</span><span class="scala">${passi}</span><span>${esc(testoLeg[1])}</span>`;
+}
+function disegnaStatistiche() {
+  const per = datiPaesi();
   // Statistiche
   const luoghi = Archivio.luoghi().filter((l) => l.contaNelleStatistiche !== false && l.stato !== "daVisitare");
   const giorniAnno = new Map(), giorniEstero = new Map();
@@ -446,11 +449,6 @@ async function disegnaMondo() {
   const maxG = Math.max(1, ...anni.map((a) => giorniAnno.get(a).size));
   const elencoPaesi = [...per.values()].sort((a, b) => a.primo - b.primo || nomePaese(a.iso).localeCompare(nomePaese(b.iso), "it"));
   $("#statistiche").innerHTML = `
-    <div class="numeri">
-      <div><b>${per.size}</b>Paesi</div>
-      <div><b>${Archivio.viaggi().length}</b>viaggi</div>
-      <div><b>${luoghi.length}</b>tappe e luoghi</div>
-    </div>
     <h3>Giorni fuori casa per anno</h3>
     <div class="barre">${anni.map((a) => {
       const n = giorniAnno.get(a).size, e = (giorniEstero.get(a) || new Set()).size;
@@ -461,7 +459,7 @@ async function disegnaMondo() {
 }
 $("#criteri").addEventListener("click", (e) => {
   const b = e.target.closest("[data-criterio]"); if (!b) return;
-  criterio = b.dataset.criterio; localStorage.setItem("picci.criterio", criterio); disegnaMondo();
+  criterio = b.dataset.criterio; localStorage.setItem("picci.criterio", criterio); disegnaPaesi();
 });
 
 // ---------------------------------------------------------------------------
@@ -500,6 +498,7 @@ function disegnaNoi() {
       .map((l) => ({ id: l.id, tipo: "luogo", nome: l.nome, iso: paeseDi(l), a: l.dataInizio, b: l.dataFine })),
   ].sort((x, y) => y.a.localeCompare(x.a)).slice(0, 5);
   const mesi = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+  disegnaStatistiche();
   $("#ultimi").innerHTML = voci.map((x) => {
     const g = giorniTra(x.a, x.b).length;
     return `<div class="riga-noi" data-${x.tipo === "viaggio" ? "apri-viaggio" : "luogo"}="${x.id}">
@@ -615,7 +614,7 @@ function disegnaColori() {
 }
 $("#colori").addEventListener("click", (e) => {
   const b = e.target.closest("[data-palette]"); if (!b) return;
-  palette = b.dataset.palette; localStorage.setItem("picci.palette", palette); applicaPalette(); disegnaColori();
+  palette = b.dataset.palette; localStorage.setItem("picci.palette", palette); applicaPalette(); disegnaColori(); if (mappa) disegnaPaesi();
 });
 function disegnaDati() {
   disegnaColori();
@@ -681,7 +680,6 @@ function aggiornaViste() {
   if (vistaAttiva === "noi") disegnaNoi();
   if (vistaAttiva === "viaggi") disegnaElenco();
   if (vistaAttiva === "mappa") disegnaMappa();
-  if (vistaAttiva === "mondo") disegnaMondo();
   if (vistaAttiva === "dati") disegnaDati();
 }
 function dopoModifica() { disegnaFiltri(); aggiornaViste(); }
