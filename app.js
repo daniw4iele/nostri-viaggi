@@ -298,9 +298,19 @@ $("#elenco").addEventListener("click", (e) => {
 // Mappamondo (seconda pagina di "Noi", con uno swipe)
 // ---------------------------------------------------------------------------
 let globoPronto = false;
+const opzioniGlobo = Object.assign({ bandiere: true, luoghi: true }, JSON.parse(localStorage.getItem("picci.globo.opzioni") || "{}"));
+function disegnaInterruttori() {
+  $$("#interruttori [data-opzione]").forEach((b) => { const on = opzioniGlobo[b.dataset.opzione]; b.classList.toggle("attivo", on); b.setAttribute("aria-pressed", on); });
+}
+$("#interruttori").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-opzione]"); if (!b) return;
+  opzioniGlobo[b.dataset.opzione] = !opzioniGlobo[b.dataset.opzione];
+  localStorage.setItem("picci.globo.opzioni", JSON.stringify(opzioniGlobo));
+  disegnaInterruttori(); if (globoPronto) Globo.opzioni(opzioniGlobo);
+});
 function disegnaGlobo() {
   if (!Mondo.paesi || typeof Globo === "undefined") return;
-  if (!globoPronto) { Globo.init($("#globo"), Mondo.paesi); globoPronto = true; }
+  if (!globoPronto) { Globo.init($("#globo"), Mondo.paesi); Globo.opzioni(opzioniGlobo); disegnaInterruttori(); globoPronto = true; }
   disegnaPaesi();
 }
 $("#globo-info").addEventListener("click", (e) => {

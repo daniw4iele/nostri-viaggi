@@ -237,3 +237,6 @@ body.in-noi #puntini { display: flex; }
 .piede-globo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px 6px; }
 .suggerimento { font-size: 11px; color: var(--grigio); }
 .piede-globo .tondo { position: static; font-size: 14px; padding: 8px 14px; flex-shrink: 0; }
+.interruttori { display: flex; gap: 6px; }
+.interruttori button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--carta); color: var(--grigio); }
+.interruttori button.attivo { border-color: var(--inchiostro); color: var(--inchiostro); }

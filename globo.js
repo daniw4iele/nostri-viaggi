@@ -12,6 +12,7 @@ const Globo = (() => {
   let info = new Map();         // iso -> {primo, visite, giorni}
   let pin = [];                 // luoghi con coordinate
   let ridisegno = 0;
+  let conBandiere = true, conPin = true;
   const SCALA_MIN = 0.8, SCALA_MAX = 14;
 
   function preparaDati(mondoPaesi) {
@@ -80,6 +81,7 @@ const Globo = (() => {
     }
 
     // bandierine ad acquerello al centro dei Paesi abbastanza grandi
+    if (conBandiere) {
     ctx.save();
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     try { ctx.filter = "saturate(0.6) blur(0.35px)"; } catch (e) { /* filtro non supportato: bandiera normale */ }
@@ -94,9 +96,10 @@ const Globo = (() => {
       ctx.fillText(bandiera(p.iso), x, y);
     }
     ctx.restore();
+    }
 
     // pin dei luoghi: solo quando si è ingranditi
-    if (scala >= 2.2) {
+    if (conPin && scala >= 2.2) {
       for (const l of pin) {
         if (!visibile([l.longitudine, l.latitudine])) continue;
         const [x, y] = proj([l.longitudine, l.latitudine]);
@@ -168,7 +171,7 @@ const Globo = (() => {
     if (ora - ultimoTocco < 300) { scala = Math.min(SCALA_MAX, scala * 1.8); richiedi(); ultimoTocco = 0; return; }
     ultimoTocco = ora;
     // prima i pin, poi i Paesi
-    if (scala >= 2.2) {
+    if (conPin && scala >= 2.2) {
       let best = null, bd = 16;
       for (const l of pin) {
         if (!visibile([l.longitudine, l.latitudine])) continue;
@@ -221,6 +224,12 @@ const Globo = (() => {
     /** colori: Map iso→colore; info: Map iso→{primo,visite,giorni}; luoghi con coordinate */
     aggiorna(nuoviColori, nuoveInfo, luoghi) {
       colori = nuoviColori; info = nuoveInfo; pin = luoghi; nascondiInfo(); richiedi();
+    },
+    /** bandiere: mostra le bandierine; luoghi: mostra i puntini dei singoli posti */
+    opzioni(o) {
+      if ("bandiere" in o) conBandiere = !!o.bandiere;
+      if ("luoghi" in o) conPin = !!o.luoghi;
+      nascondiInfo(); richiedi();
     },
     vaiA(lon, lat) { rot = [-lon, -lat, 0]; richiedi(); },
     richiedi,
