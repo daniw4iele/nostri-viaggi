@@ -34,6 +34,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
       </div>
+      <div class="riga-coppia" id="riga-coppia">
+        <svg id="coppia-svg" fill="none" aria-hidden="true"></svg>
+        <div class="scritta-coppia">I nostri<br>viaggi</div>
+      </div>
       <div class="tit-noi">I nostri viaggi</div>
       <div class="numeri-noi" id="numeri-noi"></div>
       <div id="accadde"></div>
@@ -83,10 +87,11 @@
       <p class="spiega">Tre proposte, provatele sul telefono: cambia il colore dei pin e dei Paesi visitati.</p>
       <div class="segmenti" id="colori"></div>
       <h2>Home</h2>
-      <p class="spiega">Due versioni da provare: il disegno di noi insieme, oppure il mappamondo con noi due seduti sul bordo.</p>
+      <p class="spiega">Versioni da provare: il disegno di noi insieme, oppure il mappamondo con noi due seduti di spalle (ai lati, oppure vicini con la scritta accanto).</p>
       <div class="segmenti" id="home-scelta">
         <button type="button" data-home="disegno">Disegno</button>
-        <button type="button" data-home="globo">Mappamondo</button>
+        <button type="button" data-home="globo">Mappamondo, noi ai lati</button>
+        <button type="button" data-home="coppia">Mappamondo, noi vicini</button>
       </div>
       <h2>Animazione</h2>
       <button class="bottone leggero" id="riproduci">Riproduci l'animazione</button>
@@ -112,7 +117,7 @@
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="globo.js"></script>
-<script src="figure.js"></script>
+<script src="coppia.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

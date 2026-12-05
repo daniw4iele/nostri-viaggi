@@ -299,40 +299,52 @@ $("#elenco").addEventListener("click", (e) => {
 // Mappamondo (seconda pagina di "Noi", con uno swipe)
 // ---------------------------------------------------------------------------
 let globoPronto = false;
-let homeGlobo = localStorage.getItem("picci.home") === "globo";
-const SVGNS = "http://www.w3.org/2000/svg";
-/** Home con il mappamondo: noi due seduti sul bordo, ai due lati in alto, a guardare il mondo. */
+let homeModo = localStorage.getItem("picci.home") || "disegno";   // disegno | globo (noi ai lati) | coppia (noi vicini)
+if (!["disegno", "globo", "coppia"].includes(homeModo)) homeModo = "disegno";
+let homeGlobo = homeModo !== "disegno";
+/** Noi due di spalle, disegnati a tratto dalla foto. La sagoma si riempie del colore della carta
+    per coprire il globo che sta dietro; poi i tratti interni. */
+function disegnaFigura(f, X, Y, k) {
+  const [x0, , , y1] = f.box;
+  return `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(4)}) translate(${-x0} ${-y1})">` +
+    `<path class="sagoma" d="${f.sagoma}"/>` + f.linee.map((d) => `<path d="${d}"/>`).join("") + "</g>";
+}
 function posizionaFigure() {
   const svg = $("#figure-globo"), hero = $("#globo-hero"), c = $("#globo");
-  if (!homeGlobo || !window.FIGURE || !c) { svg.innerHTML = ""; return; }
+  const C = window.COPPIA;
+  if (!C) return;
+  // versione "vicini": la coppia sta sotto il globo, con la scritta accanto
+  if (homeModo === "coppia") {
+    const L = C.lui.box, E = C.lei.box, w = E[2] - L[0], h = L[3] - L[1];
+    const sv = $("#coppia-svg");
+    sv.setAttribute("viewBox", `${L[0] - 6} ${L[1] - 6} ${w + 12} ${h + 12}`);
+    sv.innerHTML = `<path class="sagoma" d="${C.lui.sagoma}"/>` + C.lui.linee.map((d) => `<path d="${d}"/>`).join("") +
+      `<path class="sagoma" d="${C.lei.sagoma}"/>` + C.lei.linee.map((d) => `<path d="${d}"/>`).join("");
+  }
+  if (homeModo !== "globo" || !c) { svg.innerHTML = ""; return; }
+  // versione "ai lati": lui in basso a sinistra, lei in basso a destra, davanti al globo
   const h = hero.getBoundingClientRect(), r = c.getBoundingClientRect();
   if (!r.width) return;
-  const R = Math.min(r.width, r.height) * 0.44, cx = r.left - h.left + r.width / 2, cy = r.top - h.top + r.height / 2;
-  const k = R / 270, ang = 30, inclina = 14; // misura, posizione sul bordo (gradi dall'alto) e inclinazione
-  const figura = (lato) => {
-    const t = lato * ang * Math.PI / 180, sx = cx + R * Math.sin(t), sy = cy - R * Math.cos(t);
-    const lui = lato < 0, F = window.FIGURE;
-    const specchio = lato > 0 ? " scale(-1,1)" : "";
-    const tratti = lui ? [F.lui, F.luiTesta] : [F.lei, F.leiTesta, F.leiExtra];
-    return `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${lato * inclina}) scale(${k.toFixed(3)})${specchio} translate(0 -3)">` +
-      tratti.map((d) => `<path d="${d}"/>`).join("") + "</g>";
-  };
+  const hl = C.lui.box[3] - C.lui.box[1], wl = C.lui.box[2] - C.lui.box[0], we = C.lei.box[2] - C.lei.box[0];
+  const k = Math.min((r.height * 0.5) / hl, (r.width * 0.4) / wl);
+  const base = r.bottom - h.top - 4, sx = r.left - h.left;
   svg.setAttribute("viewBox", `0 0 ${h.width} ${h.height}`);
-  svg.innerHTML = figura(-1) + figura(1);
+  svg.innerHTML = disegnaFigura(C.lui, sx + 4, base, k) + disegnaFigura(C.lei, sx + r.width - 4 - we * k, base, k);
 }
 function applicaHome() {
   document.body.classList.toggle("home-globo", homeGlobo);
+  document.body.classList.toggle("home-coppia", homeModo === "coppia");
   document.body.classList.remove("globo-aperto");
   const box = $("#globo-box");
   if (homeGlobo) $("#slot-globo").appendChild(box); else $("#pagina-globo").insertBefore(box, $("#legenda"));
   Globo.limiti(homeGlobo ? 1 : 0.8, homeGlobo ? 1 : 14, true);
-  $$("#home-scelta [data-home]").forEach((b) => b.classList.toggle("attivo", (b.dataset.home === "globo") === homeGlobo));
+  $$("#home-scelta [data-home]").forEach((b) => b.classList.toggle("attivo", b.dataset.home === homeModo));
   if (homeGlobo) { if (Mondo.paesi) disegnaGlobo(); setTimeout(posizionaFigure, 0); } else posizionaFigure();
   if (!homeGlobo) { paginaNoi = 0; $("#vista-noi").scrollLeft = 0; }
 }
 $("#home-scelta").addEventListener("click", (e) => {
   const b = e.target.closest("[data-home]"); if (!b) return;
-  homeGlobo = b.dataset.home === "globo"; localStorage.setItem("picci.home", homeGlobo ? "globo" : "disegno");
+  homeModo = b.dataset.home; homeGlobo = homeModo !== "disegno"; localStorage.setItem("picci.home", homeModo);
   applicaHome(); aggiornaTestata();
 });
 $("#apri-globo").addEventListener("click", () => {
