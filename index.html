@@ -13,7 +13,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone/icona-180.png">
 <link rel="icon" href="icone/icona-192.png">
-<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,24 +24,35 @@
 </header>
 
 <main>
-  <section id="vista-noi" class="vista">
-    <div id="hero-box"><svg id="hero" fill="none" aria-hidden="true"></svg></div>
-    <div class="tit-noi">I nostri viaggi</div>
-    <div class="numeri-noi" id="numeri-noi"></div>
-    <div id="accadde"></div>
-    <div class="etichetta">Ultimi viaggi</div>
-    <div id="ultimi"></div>
-    <div id="statistiche"></div>
-    <button class="link-dati" data-vai="dati" type="button">Dati e backup ›</button>
+  <section id="vista-noi" class="vista pager">
+    <div class="pagina" id="pagina-noi">
+      <div id="hero-box"><svg id="hero" fill="none" aria-hidden="true"></svg></div>
+      <div class="tit-noi">I nostri viaggi</div>
+      <div class="numeri-noi" id="numeri-noi"></div>
+      <div id="accadde"></div>
+      <div class="etichetta">Ultimi viaggi</div>
+      <div id="ultimi"></div>
+      <div id="statistiche"></div>
+      <button class="link-dati" data-vai="dati" type="button">Dati e backup ›</button>
+    </div>
+    <div class="pagina" id="pagina-globo">
+      <div class="testa-globo">
+        <button id="torna-noi" type="button" aria-label="Torna a Noi">‹</button>
+        <div><div class="tit-globo">Il nostro mondo</div><div id="numeri-globo"></div></div>
+      </div>
+      <div class="criteri" id="criteri"></div>
+      <div class="globo-box">
+        <canvas id="globo" aria-label="Mappamondo dei Paesi visitati"></canvas>
+        <div id="globo-info" hidden></div>
+      </div>
+      <div id="legenda"></div>
+      <div class="piede-globo">
+        <span class="suggerimento">Gira con il dito · pizzica per avvicinarti</span>
+        <button id="salva-qui" class="tondo" type="button" title="Salva qui">＋ Salva qui</button>
+      </div>
+    </div>
   </section>
-
-  <section id="vista-mappa" class="vista">
-    <div class="filtri" data-filtri></div>
-    <div id="mappa"></div>
-    <div class="sopra-mappa"><div class="criteri" id="criteri"></div><div id="legenda"></div></div>
-    <button id="salva-qui" class="tondo" title="Salva qui">＋ Salva qui</button>
-    <p id="senza-coord" class="nota-mappa"></p>
-  </section>
+  <div id="puntini" aria-hidden="true"><span class="on"></span><span></span></div>
 
   <section id="vista-viaggi" class="vista diario">
     <div class="filtri" data-filtri></div>
@@ -66,7 +76,7 @@
       <button class="bottone leggero" id="riproduci">Riproduci l'animazione</button>
       <h2>Zona pericolosa</h2>
       <button class="bottone pericolo" id="svuota">Cancella tutti i dati da questo telefono</button>
-      <p class="spiega piccolo">Mappe © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Mappamondo: Natural Earth (pubblico dominio).</p>
+      <p class="spiega piccolo">Mappamondo: Natural Earth (pubblico dominio), disegnato con d3-geo.</p>
     </div>
   </section>
 </main>
@@ -74,7 +84,7 @@
 <nav id="schede">
   <button data-vista="noi" class="attiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20v-5l-2-4 3-3h8l3 3-2 4v5"/><circle cx="12" cy="5" r="2.2"/></svg>Noi</button>
   <button data-vista="viaggi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18"/><circle cx="6" cy="7" r="1.6"/><circle cx="6" cy="13" r="1.6"/><path d="M10 7h9M10 13h9M10 19h6"/></svg>Diario</button>
-  <button data-vista="mappa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Mappa</button>
+  <button data-vista="mondo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.6 2.4-3.8 5.2-3.8 8.5s1.2 6.1 3.8 8.5M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5"/></svg>Mondo</button>
 </nav>
 
 <div id="foglio" class="foglio" hidden>
@@ -83,7 +93,9 @@
 </div>
 
 <script src="noi.js"></script>
-<script src="vendor/leaflet.js"></script>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="globo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
