@@ -1,10 +1,10 @@
 // Service worker: l'app funziona anche senza rete (i dati sono già sul telefono).
 // Le tessere della mappa visitate di recente restano in una piccola cache.
-const VERSIONE = "v8";
+const VERSIONE = "v9";
 const GUSCIO = `guscio-${VERSIONE}`;
 const TESSERE = "tessere";
 const FILE = ["./", "index.html", "style.css", "app.js", "noi.js", "manifest.webmanifest",
-  "globo.js", "vendor/d3-array.min.js", "vendor/d3-geo.min.js", "dati/mondo.json",
+  "globo.js", "vendor/d3-array.min.js", "vendor/d3-geo.min.js", "dati/mondo.json", "dati/mondo-medio.json", "dati/mondo-fine.json",
   "icone/icona-180.png", "icone/icona-192.png", "icone/icona-512.png"];
 
 self.addEventListener("install", (e) => {

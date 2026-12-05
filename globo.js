@@ -6,7 +6,9 @@
 const Globo = (() => {
   let canvas, ctx, proj, path, dpr = 1, W = 0, H = 0;
   let paesi = [];               // [{iso, feat, centro, area}]
-  let terra = null;             // tutte le terre emerse (una sola figura grigia)
+  let livelli = [];             // dettaglio crescente: [{anelli:[{iso,poly,c,r}]}], riempito man mano che si carica
+  const ZOOM_FINE = 4;          // da qui si usa sempre il livello più preciso (si vede poco mondo, quindi costa poco)
+  let inMovimento = false, finemoto = 0;
   let rot = [-12, -42, 0], scala = 1;
   let colori = new Map();       // iso -> colore
   let info = new Map();         // iso -> {primo, visite, giorni}
@@ -15,26 +17,66 @@ const Globo = (() => {
   let conBandiere = true, conPin = true;
   const SCALA_MIN = 0.8, SCALA_MAX = 14;
 
-  function preparaDati(mondoPaesi) {
-    const giro = (r) => {
-      // d3 vuole l'anello esterno in senso orario: se l'area esce più di mezza sfera, va girato
-      const f = { type: "Polygon", coordinates: [r] };
-      return d3.geoArea(f) > 2 * Math.PI ? [...r].reverse() : r;
-    };
-    const tutte = [];
-    paesi = Object.entries(mondoPaesi).map(([iso, anelliOrig]) => {
-      let anelli = anelliOrig;
-      // la Guyana francese (e simili) non si colora: resta solo la Francia europea
-      if (iso === "FR") anelli = anelli.filter((r) => r[0][0] > -20);
-      const polys = anelli.map((r) => [giro(r)]);
-      polys.forEach((p) => tutte.push(p));
-      const feat = { type: "Feature", properties: { iso }, geometry: { type: "MultiPolygon", coordinates: polys } };
-      // centro della parte più grande (non dei territori lontani)
-      let grande = polys[0], amax = 0;
-      for (const p of polys) { const a = d3.geoArea({ type: "Polygon", coordinates: p }); if (a > amax) { amax = a; grande = p; } }
-      return { iso, feat, centro: d3.geoCentroid({ type: "Polygon", coordinates: grande }), area: amax };
+  const RAD = Math.PI / 180;
+  const vett = (lon, lat) => { const cl = Math.cos(lat * RAD); return [cl * Math.cos(lon * RAD), cl * Math.sin(lon * RAD), Math.sin(lat * RAD)]; };
+
+  /** Prepara un livello di dettaglio: per ogni figura serve un centro e un raggio per poter
+      ignorare quelle che non si vedono (lontane dal punto che si guarda). */
+  function preparaLivello(mondoPaesi) {
+    const anelli = [];
+    for (const [iso, rings] of Object.entries(mondoPaesi)) {
+      for (const r of rings) {
+        const passo = Math.max(1, Math.floor(r.length / 40));
+        let sx = 0, sy = 0, sz = 0;
+        for (let i = 0; i < r.length; i += passo) { const v = vett(r[i][0], r[i][1]); sx += v[0]; sy += v[1]; sz += v[2]; }
+        const n = Math.hypot(sx, sy, sz) || 1;
+        const c = [sx / n, sy / n, sz / n];
+        let minimo = 1;
+        for (let i = 0; i < r.length; i++) { const v = vett(r[i][0], r[i][1]); const d = v[0] * c[0] + v[1] * c[1] + v[2] * c[2]; if (d < minimo) minimo = d; }
+        anelli.push({ iso, poly: [r], c, r: Math.acos(Math.max(-1, minimo)) + 0.003 });
+      }
+    }
+    return { anelli };
+  }
+
+  /** Dal livello più grossolano: un elemento per Paese (centro della parte più grande e area). */
+  function preparaPaesi(mondoPaesi) {
+    paesi = Object.entries(mondoPaesi).map(([iso, rings]) => {
+      let grande = rings[0], amax = 0;
+      for (const r of rings) { const a = d3.geoArea({ type: "Polygon", coordinates: [r] }); if (a > amax) { amax = a; grande = r; } }
+      return { iso, centro: d3.geoCentroid({ type: "Polygon", coordinates: [grande] }), area: amax };
     });
-    terra = { type: "MultiPolygon", coordinates: tutte };
+    paesi.sort((a, b) => b.area - a.area);   // i piccoli si disegnano per ultimi, sopra i grandi che li circondano
+  }
+
+  // Mentre ci si muove si usa il disegno più semplice (fluido); appena ci si ferma, quello preciso.
+  const indiceLivello = () => {
+    let voluto = scala >= ZOOM_FINE ? 2 : inMovimento ? 0 : 1;
+    while (voluto > 0 && !livelli[voluto]) voluto--;
+    return voluto;
+  };
+  function moto() {
+    inMovimento = true; clearTimeout(finemoto);
+    finemoto = setTimeout(() => { inMovimento = false; richiedi(); }, 150);
+  }
+
+  // La bandierina "ad acquerello" (un po' sfumata e desaturata) si prepara una volta sola per misura.
+  const bandiereCache = new Map();
+  function bandieraDisegnata(iso, dim) {
+    const k = iso + dim + "@" + dpr;
+    let c = bandiereCache.get(k);
+    if (c) return c;
+    c = document.createElement("canvas");
+    const lato = Math.ceil(dim * 1.6 * dpr);
+    c.width = c.height = lato;
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    try { g.filter = "saturate(0.6) blur(0.35px)"; } catch (e) { /* filtro non supportato: bandiera normale */ }
+    g.font = `${dim}px -apple-system, "Apple Color Emoji", sans-serif`;
+    g.fillText(bandiera(iso), lato / dpr / 2, lato / dpr / 2);
+    bandiereCache.set(k, c);
+    return c;
   }
 
   function dimensiona() {
@@ -52,7 +94,7 @@ const Globo = (() => {
   function disegna() {
     if (!ctx || !W) return;
     const raggio = Math.min(W, H) * 0.44 * scala;
-    proj = d3.geoOrthographic().rotate(rot).translate([W / 2, H / 2]).scale(raggio).clipAngle(90).precision(0.3);
+    proj = d3.geoOrthographic().rotate(rot).translate([W / 2, H / 2]).scale(raggio).clipAngle(90).precision(0.8);
     path = d3.geoPath(proj, ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -63,42 +105,48 @@ const Globo = (() => {
     ctx.fillStyle = "#ffffff"; ctx.fill();
     ctx.lineWidth = 1; ctx.strokeStyle = ink; ctx.stroke();
 
+    // si guardano solo le figure che stanno nella parte di mondo visibile (con lo zoom sono poche)
+    const lv = livelli[indiceLivello()];
+    const vista = vett(-rot[0], -rot[1]);
+    const meta = Math.min(Math.PI / 2, Math.asin(Math.min(1, Math.hypot(W, H) / 2 / raggio))) + 0.02;
+    const tutte = [], perPaese = new Map();
+    for (const a of lv.anelli) {
+      const d = Math.acos(Math.max(-1, Math.min(1, a.c[0] * vista[0] + a.c[1] * vista[1] + a.c[2] * vista[2])));
+      if (d - a.r > meta) continue;
+      tutte.push(a.poly);
+      if (colori.has(a.iso)) { if (!perPaese.has(a.iso)) perPaese.set(a.iso, []); perPaese.get(a.iso).push(a.poly); }
+    }
+
     // terre emerse: un solo grigio chiaro, nessun confine
-    ctx.beginPath(); path(terra);
+    ctx.beginPath(); path({ type: "MultiPolygon", coordinates: tutte });
     ctx.fillStyle = "#e7e6e1"; ctx.fill();
 
-    // Paesi visitati: colorati per intero, con un tratto sottile
+    // Paesi visitati: colorati per intero, con un filo bianco; i minuscoli (Vaticano, Monaco...)
+    // prendono un contorno dello stesso colore per restare visibili
+    ctx.lineJoin = "round";
     for (const p of paesi) {
-      const c = colori.get(p.iso);
-      if (!c) continue;
-      ctx.beginPath(); path(p.feat);
+      const c = colori.get(p.iso), polys = perPaese.get(p.iso);
+      if (!c || !polys) continue;
+      ctx.beginPath(); path({ type: "MultiPolygon", coordinates: polys });
       ctx.fillStyle = c; ctx.fill();
-      ctx.lineWidth = 0.9; ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.stroke();
-    }
-    // micro-Stati: un punto
-    for (const [iso, [la, lo]] of Object.entries(MICRO)) {
-      const c = colori.get(iso); if (!c || !visibile([lo, la])) continue;
-      const [x, y] = proj([lo, la]);
-      ctx.beginPath(); ctx.arc(x, y, 3.5 + Math.min(scala, 4) * 0.6, 0, 2 * Math.PI);
-      ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "#fff"; ctx.stroke();
+      const piccolo = Math.sqrt(p.area) * raggio < 6;
+      ctx.lineWidth = piccolo ? 2.2 : 0.9; ctx.strokeStyle = piccolo ? c : "#fff"; ctx.stroke();
     }
 
     // bandierine ad acquerello al centro dei Paesi abbastanza grandi
     if (conBandiere) {
-    ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    try { ctx.filter = "saturate(0.6) blur(0.35px)"; } catch (e) { /* filtro non supportato: bandiera normale */ }
-    ctx.globalAlpha = 0.78;
-    for (const p of paesi) {
-      if (!colori.has(p.iso) || MICRO[p.iso] || !visibile(p.centro)) continue;
-      const lato = Math.sqrt(p.area) * raggio;          // lato approssimato in pixel
-      if (lato < 26) continue;                          // troppo piccolo: niente bandiera
-      const dim = Math.max(11, Math.min(26, lato / 4));
-      const [x, y] = proj(p.centro);
-      ctx.font = `${dim}px -apple-system, "Apple Color Emoji", sans-serif`;
-      ctx.fillText(bandiera(p.iso), x, y);
-    }
-    ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.78;
+      for (const p of paesi) {
+        if (!colori.has(p.iso) || !visibile(p.centro)) continue;
+        const lato = Math.sqrt(p.area) * raggio;          // lato approssimato in pixel
+        if (lato < 26) continue;                          // troppo piccolo: niente bandiera
+        const dim = Math.round(Math.max(11, Math.min(26, lato / 4)) / 2) * 2;
+        const [x, y] = proj(p.centro);
+        const sp = bandieraDisegnata(p.iso, dim);
+        ctx.drawImage(sp, x - sp.width / dpr / 2, y - sp.height / dpr / 2, sp.width / dpr, sp.height / dpr);
+      }
+      ctx.restore();
     }
 
     // pin dei luoghi: solo quando si è ingranditi
@@ -138,7 +186,7 @@ const Globo = (() => {
     tocchi.set(e.pointerId, [e.clientX, e.clientY]);
     if (tocchi.size >= 2 && inizio.dist) {
       scala = Math.max(SCALA_MIN, Math.min(SCALA_MAX, inizio.scala * distanza() / inizio.dist));
-      mosso = true; richiedi(); return;
+      mosso = true; moto(); richiedi(); return;
     }
     const dx = e.clientX - prima[0], dy = e.clientY - prima[1];
     if (Math.abs(dx) + Math.abs(dy) > 0.5) mosso = true;
@@ -146,7 +194,7 @@ const Globo = (() => {
     rot[0] += dx * k; rot[1] = Math.max(-85, Math.min(85, rot[1] - dy * k));
     const t = performance.now(); const dt = Math.max(1, t - ultimo); ultimo = t;
     vel = [dx * k / dt * 16, -dy * k / dt * 16];
-    richiedi();
+    moto(); richiedi();
   }
   function su(e) {
     const era = tocchi.get(e.pointerId);
@@ -158,14 +206,14 @@ const Globo = (() => {
       vel = [vel[0] * 0.92, vel[1] * 0.92];
       if (Math.abs(vel[0]) + Math.abs(vel[1]) < 0.02) return;
       rot[0] += vel[0]; rot[1] = Math.max(-85, Math.min(85, rot[1] + vel[1]));
-      disegna(); inerzia = requestAnimationFrame(gira);
+      moto(); disegna(); inerzia = requestAnimationFrame(gira);
     };
     if (performance.now() - ultimo < 80) inerzia = requestAnimationFrame(gira);
   }
   function rotella(e) {
     e.preventDefault();
     scala = Math.max(SCALA_MIN, Math.min(SCALA_MAX, scala * Math.exp(-e.deltaY * 0.0015)));
-    richiedi();
+    moto(); richiedi();
   }
   let ultimoTocco = 0;
   function tocca(cx, cy) {
@@ -187,19 +235,17 @@ const Globo = (() => {
       const i = info.get(iso) || { primo: "?", visite: 0, giorni: 0 };
       return `<b>${bandiera(iso)} ${esc(nomePaese(iso))}</b><br>dal ${i.primo} · ${i.visite} ${i.visite === 1 ? "visita" : "visite"} · ${i.giorni} ${i.giorni === 1 ? "giorno" : "giorni"}`;
     };
-    for (const [iso, [la, lo]] of Object.entries(MICRO)) {
-      if (!colori.has(iso) || !visibile([lo, la])) continue;
-      const [px, py] = proj([lo, la]);
-      if (Math.hypot(px - x, py - y) < 12) { mostraInfo(x, y, descrivi(iso)); return; }
+    for (const p of paesi) {            // Stati minuscoli: basta toccare lì vicino
+      if (!colori.has(p.iso) || Math.sqrt(p.area) * proj.scale() >= 6 || !visibile(p.centro)) continue;
+      const [px, py] = proj(p.centro);
+      if (Math.hypot(px - x, py - y) < 14) { mostraInfo(x, y, descrivi(p.iso)); return; }
     }
     const ll = proj.invert([x, y]);
     if (!ll || d3.geoDistance(ll, [-rot[0], -rot[1]]) > Math.PI / 2) { nascondiInfo(); return; }
-    for (const p of paesi) {
-      if (colori.has(p.iso) && d3.geoContains(p.feat, ll)) {
-        mostraInfo(x, y, descrivi(p.iso));
-        return;
-      }
-    }
+    const lv = livelli[livelli.length - 1];       // il livello più preciso che c'è
+    const v = vett(ll[0], ll[1]);
+    const trovati = lv.anelli.filter((a) => colori.has(a.iso) && Math.acos(Math.max(-1, Math.min(1, a.c[0] * v[0] + a.c[1] * v[1] + a.c[2] * v[2]))) <= a.r && d3.geoContains({ type: "Polygon", coordinates: a.poly }, ll));
+    if (trovati.length) { mostraInfo(x, y, descrivi(trovati[trovati.length - 1].iso)); return; }
     nascondiInfo();
   }
   function mostraInfo(x, y, html) {
@@ -215,7 +261,8 @@ const Globo = (() => {
     init(el, mondoPaesi) {
       if (canvas) return;
       canvas = el; ctx = canvas.getContext("2d");
-      preparaDati(mondoPaesi);
+      livelli[0] = preparaLivello(mondoPaesi);
+      preparaPaesi(mondoPaesi);
       canvas.addEventListener("pointerdown", giu);
       canvas.addEventListener("pointermove", muovi);
       canvas.addEventListener("pointerup", su);
@@ -234,7 +281,9 @@ const Globo = (() => {
       if ("luoghi" in o) conPin = !!o.luoghi;
       nascondiInfo(); richiedi();
     },
-    vaiA(lon, lat) { rot = [-lon, -lat, 0]; richiedi(); },
+    /** aggiunge un livello più dettagliato (i = 1 medio, 2 fine) quando è stato scaricato */
+    aggiungiLivello(i, mondoPaesi) { livelli[i] = preparaLivello(mondoPaesi); richiedi(); },
+    vaiA(lon, lat, z) { rot = [-lon, -lat, 0]; if (z) scala = Math.max(SCALA_MIN, Math.min(SCALA_MAX, z)); richiedi(); },
     richiedi,
   };
 })();

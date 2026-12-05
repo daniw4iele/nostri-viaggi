@@ -123,7 +123,8 @@ const Archivio = {
 // Mondo: dati Natural Earth, proiezione, Paese da coordinate
 // ---------------------------------------------------------------------------
 const Mondo = {
-  paesi: null, // { ISO: [anelli [[lon,lat],...]] }
+  paesi: null, // { ISO: [anelli [[lon,lat],...]] } (livello leggero)
+  fino: null,  // lo stesso, ma più preciso: arriva dopo, in secondo piano
   async carica() {
     if (this.paesi) return;
     const r = await fetch("dati/mondo.json"); this.paesi = (await r.json()).paesi;
@@ -147,7 +148,7 @@ const Mondo = {
   /** Paese che contiene il punto (o null). */
   trova(lat, lon) {
     if (!this.paesi) return null;
-    for (const [iso, anelli] of Object.entries(this.paesi)) {
+    for (const [iso, anelli] of Object.entries(this.fino || this.paesi)) {
       for (const r of anelli) if (dentro(lon, lat, r)) return iso;
     }
     return null;
@@ -308,9 +309,19 @@ $("#interruttori").addEventListener("click", (e) => {
   localStorage.setItem("picci.globo.opzioni", JSON.stringify(opzioniGlobo));
   disegnaInterruttori(); if (globoPronto) Globo.opzioni(opzioniGlobo);
 });
+// Confini più precisi: si scaricano in secondo piano dopo il primo disegno (poi restano in cache).
+async function caricaDettaglio() {
+  for (const [i, file] of [[1, "dati/mondo-medio.json"], [2, "dati/mondo-fine.json"]]) {
+    try {
+      const paesi = (await (await fetch(file)).json()).paesi;
+      Globo.aggiungiLivello(i, paesi);
+      if (i === 2) { Mondo.fino = paesi; aggiornaViste(); }
+    } catch (e) { console.warn(file + " non caricato", e); return; }
+  }
+}
 function disegnaGlobo() {
   if (!Mondo.paesi || typeof Globo === "undefined") return;
-  if (!globoPronto) { Globo.init($("#globo"), Mondo.paesi); Globo.opzioni(opzioniGlobo); disegnaInterruttori(); globoPronto = true; }
+  if (!globoPronto) { Globo.init($("#globo"), Mondo.paesi); Globo.opzioni(opzioniGlobo); disegnaInterruttori(); globoPronto = true; caricaDettaglio(); }
   disegnaPaesi();
 }
 $("#globo-info").addEventListener("click", (e) => {
