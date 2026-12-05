@@ -259,4 +259,4 @@ body.home-globo #schede [data-vista="mondo"], body.home-globo #puntini { display
 body.home-globo #pagina-globo { display: none; }
 body.home-globo.globo-aperto #pagina-globo { display: flex; position: fixed; inset: 0; z-index: 60; background: var(--carta); width: auto; height: auto; }
 
-body.home-globo:not(.home-coppia) #globo-hero { padding-bottom: 78px; }
+body.home-globo:not(.home-coppia) #globo-hero { padding-bottom: 28px; }

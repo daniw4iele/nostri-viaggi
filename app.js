@@ -299,7 +299,7 @@ $("#elenco").addEventListener("click", (e) => {
 // Mappamondo (seconda pagina di "Noi", con uno swipe)
 // ---------------------------------------------------------------------------
 let globoPronto = false;
-let homeModo = localStorage.getItem("picci.home") || "disegno";   // disegno | globo (noi ai lati) | coppia (noi vicini)
+let homeModo = localStorage.getItem("picci.home") || "globo";   // disegno | globo (noi ai lati) | coppia (noi vicini)
 if (!["disegno", "globo", "coppia"].includes(homeModo)) homeModo = "disegno";
 let homeGlobo = homeModo !== "disegno";
 /** Noi due di spalle (disegno di Daniele). Versione "ai lati": lui in basso a sinistra, lei in basso a destra,
@@ -312,8 +312,8 @@ function posizionaFigure() {
   if (homeModo !== "globo" || !c) { svg.innerHTML = ""; return; }
   const h = hero.getBoundingClientRect(), r = c.getBoundingClientRect();
   if (!r.width) return;
-  // stessa scala per tutte e due; altezza al massimo un terzo del globo
-  const k = Math.min((r.height * 0.4) / C.lui.h, (r.width * 0.4) / C.lui.w);
+  // stessa scala per tutte e due; sono alte e coprono un pezzetto di globo in basso ai lati
+  const k = Math.min((r.height * 0.56) / C.lui.h, (r.width * 0.5) / C.lui.w);
   const base = h.height - 8, sx = r.left - h.left;
   const img = (f, x) => `<image href="${f.src}" x="${x.toFixed(1)}" y="${(base - f.h * k).toFixed(1)}" width="${(f.w * k).toFixed(1)}" height="${(f.h * k).toFixed(1)}"/>`;
   svg.setAttribute("viewBox", `0 0 ${h.width} ${h.height}`);
