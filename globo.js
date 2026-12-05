@@ -22,7 +22,10 @@ const Globo = (() => {
       return d3.geoArea(f) > 2 * Math.PI ? [...r].reverse() : r;
     };
     const tutte = [];
-    paesi = Object.entries(mondoPaesi).map(([iso, anelli]) => {
+    paesi = Object.entries(mondoPaesi).map(([iso, anelliOrig]) => {
+      let anelli = anelliOrig;
+      // la Guyana francese (e simili) non si colora: resta solo la Francia europea
+      if (iso === "FR") anelli = anelli.filter((r) => r[0][0] > -20);
       const polys = anelli.map((r) => [giro(r)]);
       polys.forEach((p) => tutte.push(p));
       const feat = { type: "Feature", properties: { iso }, geometry: { type: "MultiPolygon", coordinates: polys } };
@@ -70,14 +73,14 @@ const Globo = (() => {
       if (!c) continue;
       ctx.beginPath(); path(p.feat);
       ctx.fillStyle = c; ctx.fill();
-      ctx.lineWidth = 0.6; ctx.strokeStyle = ink; ctx.stroke();
+      ctx.lineWidth = 0.9; ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.stroke();
     }
     // micro-Stati: un punto
     for (const [iso, [la, lo]] of Object.entries(MICRO)) {
       const c = colori.get(iso); if (!c || !visibile([lo, la])) continue;
       const [x, y] = proj([lo, la]);
       ctx.beginPath(); ctx.arc(x, y, 3.5 + Math.min(scala, 4) * 0.6, 0, 2 * Math.PI);
-      ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = ink; ctx.stroke();
+      ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "#fff"; ctx.stroke();
     }
 
     // bandierine ad acquerello al centro dei Paesi abbastanza grandi
