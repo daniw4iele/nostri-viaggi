@@ -302,34 +302,22 @@ let globoPronto = false;
 let homeModo = localStorage.getItem("picci.home") || "disegno";   // disegno | globo (noi ai lati) | coppia (noi vicini)
 if (!["disegno", "globo", "coppia"].includes(homeModo)) homeModo = "disegno";
 let homeGlobo = homeModo !== "disegno";
-/** Noi due di spalle, disegnati a tratto dalla foto. La sagoma si riempie del colore della carta
-    per coprire il globo che sta dietro; poi i tratti interni. */
-function disegnaFigura(f, X, Y, k) {
-  const [x0, , , y1] = f.box;
-  return `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(4)}) translate(${-x0} ${-y1})">` +
-    `<path class="sagoma" d="${f.sagoma}"/>` + f.linee.map((d) => `<path d="${d}"/>`).join("") + "</g>";
-}
+/** Noi due di spalle (disegno di Daniele). Versione "ai lati": lui in basso a sinistra, lei in basso a destra,
+    sotto il globo, così il mondo si vede tutto. Versione "vicini": la coppia con la scritta accanto. */
 function posizionaFigure() {
   const svg = $("#figure-globo"), hero = $("#globo-hero"), c = $("#globo");
   const C = window.COPPIA;
   if (!C) return;
-  // versione "vicini": la coppia sta sotto il globo, con la scritta accanto
-  if (homeModo === "coppia") {
-    const L = C.lui.box, E = C.lei.box, w = E[2] - L[0], h = L[3] - L[1];
-    const sv = $("#coppia-svg");
-    sv.setAttribute("viewBox", `${L[0] - 6} ${L[1] - 6} ${w + 12} ${h + 12}`);
-    sv.innerHTML = `<path class="sagoma" d="${C.lui.sagoma}"/>` + C.lui.linee.map((d) => `<path d="${d}"/>`).join("") +
-      `<path class="sagoma" d="${C.lei.sagoma}"/>` + C.lei.linee.map((d) => `<path d="${d}"/>`).join("");
-  }
+  if (homeModo === "coppia") { const im = $("#coppia-svg"); if (!im.getAttribute("src")) im.setAttribute("src", C.insieme.src); }
   if (homeModo !== "globo" || !c) { svg.innerHTML = ""; return; }
-  // versione "ai lati": lui in basso a sinistra, lei in basso a destra, davanti al globo
   const h = hero.getBoundingClientRect(), r = c.getBoundingClientRect();
   if (!r.width) return;
-  const hl = C.lui.box[3] - C.lui.box[1], wl = C.lui.box[2] - C.lui.box[0], we = C.lei.box[2] - C.lei.box[0];
-  const k = Math.min((r.height * 0.36) / hl, (r.width * 0.36) / wl);
-  const base = h.height - 8, sx = r.left - h.left;   // in basso, sotto il globo: il mondo resta tutto visibile
+  // stessa scala per tutte e due; altezza al massimo un terzo del globo
+  const k = Math.min((r.height * 0.4) / C.lui.h, (r.width * 0.4) / C.lui.w);
+  const base = h.height - 8, sx = r.left - h.left;
+  const img = (f, x) => `<image href="${f.src}" x="${x.toFixed(1)}" y="${(base - f.h * k).toFixed(1)}" width="${(f.w * k).toFixed(1)}" height="${(f.h * k).toFixed(1)}"/>`;
   svg.setAttribute("viewBox", `0 0 ${h.width} ${h.height}`);
-  svg.innerHTML = disegnaFigura(C.lui, sx + 4, base, k) + disegnaFigura(C.lei, sx + r.width - 4 - we * k, base, k);
+  svg.innerHTML = img(C.lui, sx + 2) + img(C.lei, sx + r.width - 2 - C.lei.w * k);
 }
 function applicaHome() {
   document.body.classList.toggle("home-globo", homeGlobo);
