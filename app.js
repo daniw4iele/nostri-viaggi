@@ -326,8 +326,8 @@ function posizionaFigure() {
   const h = hero.getBoundingClientRect(), r = c.getBoundingClientRect();
   if (!r.width) return;
   const hl = C.lui.box[3] - C.lui.box[1], wl = C.lui.box[2] - C.lui.box[0], we = C.lei.box[2] - C.lei.box[0];
-  const k = Math.min((r.height * 0.5) / hl, (r.width * 0.4) / wl);
-  const base = r.bottom - h.top - 4, sx = r.left - h.left;
+  const k = Math.min((r.height * 0.36) / hl, (r.width * 0.36) / wl);
+  const base = h.height - 8, sx = r.left - h.left;   // in basso, sotto il globo: il mondo resta tutto visibile
   svg.setAttribute("viewBox", `0 0 ${h.width} ${h.height}`);
   svg.innerHTML = disegnaFigura(C.lui, sx + 4, base, k) + disegnaFigura(C.lei, sx + r.width - 4 - we * k, base, k);
 }

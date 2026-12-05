@@ -260,3 +260,5 @@ body.home-globo #apri-globo { display: flex; position: absolute; right: 18px; to
 body.home-globo #schede [data-vista="mondo"], body.home-globo #puntini { display: none !important; }
 body.home-globo #pagina-globo { display: none; }
 body.home-globo.globo-aperto #pagina-globo { display: flex; position: fixed; inset: 0; z-index: 60; background: var(--carta); width: auto; height: auto; }
+
+body.home-globo:not(.home-coppia) #globo-hero { padding-bottom: 78px; }
