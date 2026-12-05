@@ -15,7 +15,7 @@ const Globo = (() => {
   let pin = [];                 // luoghi con coordinate
   let ridisegno = 0;
   let conBandiere = true, conPin = true;
-  const SCALA_MIN = 0.8, SCALA_MAX = 14;
+  let SCALA_MIN = 0.8, SCALA_MAX = 14;
 
   const RAD = Math.PI / 180;
   const vett = (lon, lat) => { const cl = Math.cos(lat * RAD); return [cl * Math.cos(lon * RAD), cl * Math.sin(lon * RAD), Math.sin(lat * RAD)]; };
@@ -283,6 +283,9 @@ const Globo = (() => {
     },
     /** aggiunge un livello più dettagliato (i = 1 medio, 2 fine) quando è stato scaricato */
     aggiungiLivello(i, mondoPaesi) { livelli[i] = preparaLivello(mondoPaesi); richiedi(); },
+    /** limiti dello zoom (nella home il globo non si ingrandisce); reset riporta alla misura intera */
+    limiti(min, max, reset) { SCALA_MIN = min; SCALA_MAX = max; if (reset) scala = Math.max(min, Math.min(max, 1)); nascondiInfo(); richiedi(); },
+    raggio() { return Math.min(W, H) * 0.44 * scala; },
     vaiA(lon, lat, z) { rot = [-lon, -lat, 0]; if (z) scala = Math.max(SCALA_MIN, Math.min(SCALA_MAX, z)); richiedi(); },
     richiedi,
   };

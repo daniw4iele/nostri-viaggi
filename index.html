@@ -27,6 +27,13 @@
   <section id="vista-noi" class="vista pager">
     <div class="pagina" id="pagina-noi">
       <div id="hero-box"><svg id="hero" fill="none" aria-hidden="true"></svg></div>
+      <div id="globo-hero">
+        <div id="slot-globo"></div>
+        <svg id="figure-globo" fill="none" aria-hidden="true"></svg>
+        <button id="apri-globo" type="button" aria-label="Apri il mappamondo a schermo intero">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
       <div class="tit-noi">I nostri viaggi</div>
       <div class="numeri-noi" id="numeri-noi"></div>
       <div id="accadde"></div>
@@ -41,7 +48,7 @@
         <div><div class="tit-globo">Il nostro mondo</div><div id="numeri-globo"></div></div>
       </div>
       <div class="criteri" id="criteri"></div>
-      <div class="globo-box">
+      <div class="globo-box" id="globo-box">
         <canvas id="globo" aria-label="Mappamondo dei Paesi visitati"></canvas>
         <div id="globo-info" hidden></div>
       </div>
@@ -75,6 +82,12 @@
       <h2>Colore</h2>
       <p class="spiega">Tre proposte, provatele sul telefono: cambia il colore dei pin e dei Paesi visitati.</p>
       <div class="segmenti" id="colori"></div>
+      <h2>Home</h2>
+      <p class="spiega">Due versioni da provare: il disegno di noi insieme, oppure il mappamondo con noi due seduti sul bordo.</p>
+      <div class="segmenti" id="home-scelta">
+        <button type="button" data-home="disegno">Disegno</button>
+        <button type="button" data-home="globo">Mappamondo</button>
+      </div>
       <h2>Animazione</h2>
       <button class="bottone leggero" id="riproduci">Riproduci l'animazione</button>
       <h2>Zona pericolosa</h2>
@@ -99,6 +112,7 @@
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="globo.js"></script>
+<script src="figure.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -299,6 +299,53 @@ $("#elenco").addEventListener("click", (e) => {
 // Mappamondo (seconda pagina di "Noi", con uno swipe)
 // ---------------------------------------------------------------------------
 let globoPronto = false;
+let homeGlobo = localStorage.getItem("picci.home") === "globo";
+const SVGNS = "http://www.w3.org/2000/svg";
+/** Home con il mappamondo: noi due seduti sul bordo, ai due lati in alto, a guardare il mondo. */
+function posizionaFigure() {
+  const svg = $("#figure-globo"), hero = $("#globo-hero"), c = $("#globo");
+  if (!homeGlobo || !window.FIGURE || !c) { svg.innerHTML = ""; return; }
+  const h = hero.getBoundingClientRect(), r = c.getBoundingClientRect();
+  if (!r.width) return;
+  const R = Math.min(r.width, r.height) * 0.44, cx = r.left - h.left + r.width / 2, cy = r.top - h.top + r.height / 2;
+  const k = R / 270, ang = 30, inclina = 14; // misura, posizione sul bordo (gradi dall'alto) e inclinazione
+  const figura = (lato) => {
+    const t = lato * ang * Math.PI / 180, sx = cx + R * Math.sin(t), sy = cy - R * Math.cos(t);
+    const lui = lato < 0, F = window.FIGURE;
+    const specchio = lato > 0 ? " scale(-1,1)" : "";
+    const tratti = lui ? [F.lui, F.luiTesta] : [F.lei, F.leiTesta, F.leiExtra];
+    return `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${lato * inclina}) scale(${k.toFixed(3)})${specchio} translate(0 -3)">` +
+      tratti.map((d) => `<path d="${d}"/>`).join("") + "</g>";
+  };
+  svg.setAttribute("viewBox", `0 0 ${h.width} ${h.height}`);
+  svg.innerHTML = figura(-1) + figura(1);
+}
+function applicaHome() {
+  document.body.classList.toggle("home-globo", homeGlobo);
+  document.body.classList.remove("globo-aperto");
+  const box = $("#globo-box");
+  if (homeGlobo) $("#slot-globo").appendChild(box); else $("#pagina-globo").insertBefore(box, $("#legenda"));
+  Globo.limiti(homeGlobo ? 1 : 0.8, homeGlobo ? 1 : 14, true);
+  $$("#home-scelta [data-home]").forEach((b) => b.classList.toggle("attivo", (b.dataset.home === "globo") === homeGlobo));
+  if (homeGlobo) { if (Mondo.paesi) disegnaGlobo(); setTimeout(posizionaFigure, 0); } else posizionaFigure();
+  if (!homeGlobo) { paginaNoi = 0; $("#vista-noi").scrollLeft = 0; }
+}
+$("#home-scelta").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-home]"); if (!b) return;
+  homeGlobo = b.dataset.home === "globo"; localStorage.setItem("picci.home", homeGlobo ? "globo" : "disegno");
+  applicaHome(); aggiornaTestata();
+});
+$("#apri-globo").addEventListener("click", () => {
+  document.body.classList.add("globo-aperto");
+  $("#pagina-globo").insertBefore($("#globo-box"), $("#legenda"));
+  Globo.limiti(0.8, 14); disegnaGlobo();
+});
+function chiudiGloboPieno() {
+  document.body.classList.remove("globo-aperto");
+  $("#slot-globo").appendChild($("#globo-box"));
+  Globo.limiti(1, 1, true); setTimeout(posizionaFigure, 0);
+}
+new ResizeObserver(() => posizionaFigure()).observe($("#globo-hero"));
 const opzioniGlobo = Object.assign({ bandiere: true, luoghi: true }, JSON.parse(localStorage.getItem("picci.globo.opzioni") || "{}"));
 function disegnaInterruttori() {
   $$("#interruttori [data-opzione]").forEach((b) => { const on = opzioniGlobo[b.dataset.opzione]; b.classList.toggle("attivo", on); b.setAttribute("aria-pressed", on); });
@@ -673,9 +720,9 @@ $("#schede").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vista]"); if (!b) return;
   if (b.dataset.vista === "noi") { mostra("noi"); vaiPagina(0); } else mostra(b.dataset.vista);
 });
-$("#torna-noi").addEventListener("click", () => vaiPagina(0));
+$("#torna-noi").addEventListener("click", () => (homeGlobo ? chiudiGloboPieno() : vaiPagina(0)));
 function aggiornaViste() {
-  if (vistaAttiva === "noi") { disegnaNoi(); if (globoPronto || paginaNoi) disegnaGlobo(); }
+  if (vistaAttiva === "noi") { disegnaNoi(); if (globoPronto || paginaNoi || homeGlobo) disegnaGlobo(); }
   if (vistaAttiva === "viaggi") disegnaElenco();
   if (vistaAttiva === "dati") disegnaDati();
 }
@@ -735,5 +782,6 @@ function splash(forzaLunga = false) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   disegnaFiltri();
   mostra("noi");
+  applicaHome();
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
