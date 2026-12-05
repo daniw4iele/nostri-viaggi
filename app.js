@@ -471,14 +471,14 @@ function disegnaStatistiche() {
       if (estero) { if (!giorniEstero.has(a)) giorniEstero.set(a, new Set()); giorniEstero.get(a).add(g); }
     }
   }
-  const anni = [...giorniAnno.keys()].sort().reverse();
-  const maxG = Math.max(1, ...anni.map((a) => giorniAnno.get(a).size));
+  const anniEstero = [...giorniEstero.keys()].sort().reverse();
+  const maxE = Math.max(1, ...anniEstero.map((a) => giorniEstero.get(a).size));
   const elencoPaesi = [...per.values()].sort((a, b) => a.primo - b.primo || nomePaese(a.iso).localeCompare(nomePaese(b.iso), "it"));
   $("#statistiche").innerHTML = `
-    <h3>Giorni fuori casa per anno</h3>
-    <div class="barre">${anni.map((a) => {
-      const n = giorniAnno.get(a).size, e = (giorniEstero.get(a) || new Set()).size;
-      return `<div class="barra"><span class="a">${a}</span><span class="b" style="width:${(n / maxG) * 48}%"></span><span>${n}${e ? ` <small style="color:var(--grigio)">(${e} all'estero)</small>` : ""}</span></div>`;
+    <h3>Giorni in un altro Paese, per anno</h3>
+    <div class="barre">${anniEstero.map((a) => {
+      const e = giorniEstero.get(a).size;
+      return `<div class="barra"><span class="a">${a}</span><span class="b" style="width:${(e / maxE) * 48}%"></span><span>${e}</span></div>`;
     }).join("")}</div>
     <h3>Paesi, dal primo visitato</h3>
     <ul class="paesi">${elencoPaesi.map((x) => `<li>${bandiera(x.iso)} ${esc(nomePaese(x.iso))} <small>${x.primo}</small></li>`).join("")}</ul>`;
